@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build output - archivos JavaScript compilados
+src/**/*.js
+src/**/*.js.map
+
+# TypeScript
+*.tsbuildinfo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+

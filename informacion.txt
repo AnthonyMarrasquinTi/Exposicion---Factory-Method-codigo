@@ -1,0 +1,722 @@
+================================================================================
+    PROYECTO: PATRÓN FACTORY METHOD EN TYPESCRIPT
+    Sistema de Generación de Documentos - Ejemplo Educativo
+================================================================================
+
+ÍNDICE
+------
+1. INTRODUCCIÓN AL PATRÓN FACTORY METHOD
+2. ESTRUCTURA DEL PROYECTO
+3. COMPONENTES DEL PATRÓN
+4. CÓDIGOS COMPLETOS POR ARCHIVO
+5. FLUJO DE EJECUCIÓN
+6. PRINCIPIOS SOLID APLICADOS
+7. CÓMO EXTENDER EL SISTEMA
+8. COMANDOS DE EJECUCIÓN
+
+
+================================================================================
+1. INTRODUCCIÓN AL PATRÓN FACTORY METHOD
+================================================================================
+
+¿QUÉ ES EL PATRÓN FACTORY METHOD?
+---------------------------------
+El Factory Method es un patrón de diseño creacional que proporciona una interfaz
+para crear objetos en una superclase, pero permite a las subclases alterar el
+tipo de objetos que se crearán.
+
+PROBLEMA QUE RESUELVE
+---------------------
+Imagina que tienes una aplicación que genera documentos. Inicialmente solo
+genera PDFs, pero luego necesitas agregar soporte para Word, Excel, etc.
+
+SIN el patrón Factory Method:
+- El código cliente tendría que conocer todas las clases concretas (PDFDocumento,
+  WordDocumento, etc.)
+- Necesitarías condicionales (if/switch) para decidir qué crear
+- Cada vez que agregues un nuevo tipo, tendrías que modificar el código existente
+- Violación del principio Abierto/Cerrado
+
+CON el patrón Factory Method:
+- El código cliente trabaja solo con abstracciones
+- No hay condicionales para decidir qué crear
+- Agregar nuevos tipos es fácil: solo creas nuevas clases
+- El código existente no necesita modificarse
+
+BENEFICIOS
+----------
+✅ Desacoplamiento: El cliente no depende de clases concretas
+✅ Extensibilidad: Fácil agregar nuevos tipos sin modificar código existente
+✅ Mantenibilidad: Código más limpio y organizado
+✅ Testabilidad: Fácil crear mocks para testing
+✅ Cumple principios SOLID (OCP, DIP)
+
+
+================================================================================
+2. ESTRUCTURA DEL PROYECTO
+================================================================================
+
+src/
+ ├── products/              # PRODUCTOS (Productos del patrón)
+ │    ├── Documento.ts      # Producto Abstracto (Interfaz)
+ │    ├── PDFDocumento.ts   # Producto Concreto (Implementación PDF)
+ │    └── WordDocumento.ts  # Producto Concreto (Implementación Word)
+ │
+ ├── creators/              # CREADORES (Creators del patrón)
+ │    ├── GeneradorDocumento.ts  # Creator Abstracto (Clase abstracta)
+ │    ├── GeneradorPDF.ts        # Creator Concreto (Crea PDFs)
+ │    └── GeneradorWord.ts       # Creator Concreto (Crea Words)
+ │
+ ├── client/                # CÓDIGO CLIENTE
+ │    └── App.ts            # Cliente que usa el patrón
+ │
+ └── main.ts                # PUNTO DE ENTRADA del programa
+
+
+================================================================================
+3. COMPONENTES DEL PATRÓN
+================================================================================
+
+3.1. PRODUCT (Producto Abstracto)
+---------------------------------
+ROLE: Define la interfaz común para todos los productos que pueden ser creados.
+
+ARCHIVO: src/products/Documento.ts
+TIPO: Interfaz TypeScript
+
+MÉTODOS:
+- generar(): void - Genera el documento
+- obtenerTipo(): string - Retorna el tipo de documento
+
+EXPLICACIÓN:
+Esta interfaz es el contrato que todos los documentos deben cumplir. El código
+cliente trabaja con esta abstracción, sin conocer si es PDF, Word, Excel, etc.
+
+
+3.2. CONCRETE PRODUCT (Producto Concreto)
+-----------------------------------------
+ROLE: Implementaciones específicas del producto abstracto.
+
+ARCHIVOS:
+- src/products/PDFDocumento.ts - Implementación para documentos PDF
+- src/products/WordDocumento.ts - Implementación para documentos Word
+
+EXPLICACIÓN:
+Cada clase concreta implementa la interfaz Documento de manera específica.
+PDFDocumento sabe cómo generar PDFs, WordDocumento sabe cómo generar Words.
+El cliente no necesita conocer estos detalles.
+
+
+3.3. CREATOR (Creador Abstracto)
+---------------------------------
+ROLE: Declara el Factory Method que retorna un objeto de tipo Product.
+
+ARCHIVO: src/creators/GeneradorDocumento.ts
+TIPO: Clase abstracta
+
+MÉTODOS:
+- abstract crearDocumento(contenido?: string): Documento - FACTORY METHOD
+- procesarDocumento(contenido?: string): void - Método que usa el Factory Method
+- abstract obtenerNombreGenerador(): string - Método auxiliar
+
+EXPLICACIÓN:
+Esta clase abstracta define el Factory Method (crearDocumento). Las subclases
+concretas deben implementarlo para crear instancias específicas de Documento.
+También puede contener lógica común que usa el producto creado.
+
+
+3.4. CONCRETE CREATOR (Creador Concreto)
+-----------------------------------------
+ROLE: Sobrescribe el Factory Method para retornar una instancia de ConcreteProduct.
+
+ARCHIVOS:
+- src/creators/GeneradorPDF.ts - Crea instancias de PDFDocumento
+- src/creators/GeneradorWord.ts - Crea instancias de WordDocumento
+
+EXPLICACIÓN:
+Cada Creator concreto implementa el Factory Method para crear un tipo específico
+de documento. GeneradorPDF crea PDFDocumento, GeneradorWord crea WordDocumento.
+
+
+3.5. CLIENT (Cliente)
+---------------------
+ROLE: Usa el patrón Factory Method trabajando solo con abstracciones.
+
+ARCHIVO: src/client/App.ts
+TIPO: Clase con métodos estáticos
+
+EXPLICACIÓN:
+El código cliente trabaja con GeneradorDocumento (abstracción), no con
+GeneradorPDF o GeneradorWord (concretas). Esto permite intercambiar
+implementaciones sin cambiar el código cliente.
+
+
+================================================================================
+4. CÓDIGOS COMPLETOS POR ARCHIVO
+================================================================================
+
+═══════════════════════════════════════════════════════════════════════════════
+ARCHIVO: src/products/Documento.ts
+═══════════════════════════════════════════════════════════════════════════════
+
+export interface Documento {
+  generar(): void;
+  obtenerTipo(): string;
+}
+
+
+═══════════════════════════════════════════════════════════════════════════════
+ARCHIVO: src/products/PDFDocumento.ts
+═══════════════════════════════════════════════════════════════════════════════
+
+import { Documento } from './Documento';
+
+export class PDFDocumento implements Documento {
+  private contenido: string;
+  private nombreArchivo: string;
+
+  constructor(contenido: string = '', nombreArchivo: string = 'documento.pdf') {
+    this.contenido = contenido;
+    this.nombreArchivo = nombreArchivo;
+  }
+
+  generar(): void {
+    console.log('\n📄 === GENERANDO DOCUMENTO PDF ===');
+    console.log(`   Archivo: ${this.nombreArchivo}`);
+    console.log('   Paso 1: Creando estructura del documento PDF...');
+    console.log('   Paso 2: Aplicando formato y estilos...');
+    console.log('   Paso 3: Insertando contenido:');
+    console.log(`   "${this.contenido || '(sin contenido)'}"`);
+    console.log('   Paso 4: Compilando PDF con biblioteca especializada...');
+    console.log('   Paso 5: Validando integridad del archivo...');
+    console.log(`   ✅ PDF generado exitosamente: ${this.nombreArchivo}`);
+    console.log('   📊 Tamaño estimado: 245 KB');
+  }
+
+  obtenerTipo(): string {
+    return 'PDF';
+  }
+}
+
+
+═══════════════════════════════════════════════════════════════════════════════
+ARCHIVO: src/products/WordDocumento.ts
+═══════════════════════════════════════════════════════════════════════════════
+
+import { Documento } from './Documento';
+
+export class WordDocumento implements Documento {
+  private contenido: string;
+  private nombreArchivo: string;
+  private plantilla: string;
+
+  constructor(
+    contenido: string = '',
+    nombreArchivo: string = 'documento.docx',
+    plantilla: string = 'Plantilla Estándar'
+  ) {
+    this.contenido = contenido;
+    this.nombreArchivo = nombreArchivo;
+    this.plantilla = plantilla;
+  }
+
+  generar(): void {
+    console.log('\n📝 === GENERANDO DOCUMENTO WORD ===');
+    console.log(`   Archivo: ${this.nombreArchivo}`);
+    console.log(`   Plantilla: ${this.plantilla}`);
+    console.log('   Paso 1: Inicializando estructura Office Open XML...');
+    console.log('   Paso 2: Aplicando plantilla y estilos de Word...');
+    console.log('   Paso 3: Configurando metadatos del documento...');
+    console.log('   Paso 4: Insertando contenido:');
+    console.log(`   "${this.contenido || '(sin contenido)'}"`);
+    console.log('   Paso 5: Generando archivo .docx con biblioteca especializada...');
+    console.log('   Paso 6: Validando compatibilidad con Microsoft Word...');
+    console.log(`   ✅ Word generado exitosamente: ${this.nombreArchivo}`);
+    console.log('   📊 Tamaño estimado: 312 KB');
+  }
+
+  obtenerTipo(): string {
+    return 'Word';
+  }
+}
+
+
+═══════════════════════════════════════════════════════════════════════════════
+ARCHIVO: src/creators/GeneradorDocumento.ts
+═══════════════════════════════════════════════════════════════════════════════
+
+import { Documento } from '../products/Documento';
+
+export abstract class GeneradorDocumento {
+  abstract crearDocumento(contenido?: string): Documento;
+
+  procesarDocumento(contenido?: string): void {
+    console.log(`\n🔧 Procesando documento con ${this.obtenerNombreGenerador()}...`);
+    
+    const documento: Documento = this.crearDocumento(contenido);
+    
+    console.log(`   Tipo de documento creado: ${documento.obtenerTipo()}`);
+    
+    documento.generar();
+    
+    console.log(`   ✅ Proceso completado por ${this.obtenerNombreGenerador()}`);
+  }
+
+  abstract obtenerNombreGenerador(): string;
+}
+
+
+═══════════════════════════════════════════════════════════════════════════════
+ARCHIVO: src/creators/GeneradorPDF.ts
+═══════════════════════════════════════════════════════════════════════════════
+
+import { GeneradorDocumento } from './GeneradorDocumento';
+import { Documento } from '../products/Documento';
+import { PDFDocumento } from '../products/PDFDocumento';
+
+export class GeneradorPDF extends GeneradorDocumento {
+  private nombreArchivo: string;
+
+  constructor(nombreArchivo: string = 'documento.pdf') {
+    super();
+    this.nombreArchivo = nombreArchivo;
+  }
+
+  crearDocumento(contenido?: string): Documento {
+    console.log('   🏭 Factory Method ejecutado: Creando PDFDocumento...');
+    return new PDFDocumento(contenido, this.nombreArchivo);
+  }
+
+  obtenerNombreGenerador(): string {
+    return 'GeneradorPDF';
+  }
+}
+
+
+═══════════════════════════════════════════════════════════════════════════════
+ARCHIVO: src/creators/GeneradorWord.ts
+═══════════════════════════════════════════════════════════════════════════════
+
+import { GeneradorDocumento } from './GeneradorDocumento';
+import { Documento } from '../products/Documento';
+import { WordDocumento } from '../products/WordDocumento';
+
+export class GeneradorWord extends GeneradorDocumento {
+  private nombreArchivo: string;
+  private plantilla: string;
+
+  constructor(nombreArchivo: string = 'documento.docx', plantilla: string = 'Plantilla Estándar') {
+    super();
+    this.nombreArchivo = nombreArchivo;
+    this.plantilla = plantilla;
+  }
+
+  crearDocumento(contenido?: string): Documento {
+    console.log('   🏭 Factory Method ejecutado: Creando WordDocumento...');
+    return new WordDocumento(contenido, this.nombreArchivo, this.plantilla);
+  }
+
+  obtenerNombreGenerador(): string {
+    return 'GeneradorWord';
+  }
+}
+
+
+═══════════════════════════════════════════════════════════════════════════════
+ARCHIVO: src/client/App.ts
+═══════════════════════════════════════════════════════════════════════════════
+
+import { GeneradorDocumento } from '../creators/GeneradorDocumento';
+
+export class App {
+  static ejecutarGeneracion(generador: GeneradorDocumento, contenido?: string): void {
+    console.log('\n' + '='.repeat(60));
+    console.log('🚀 INICIANDO GENERACIÓN DE DOCUMENTO');
+    console.log('='.repeat(60));
+    
+    generador.procesarDocumento(contenido);
+    
+    console.log('='.repeat(60));
+  }
+
+  static crearDocumento(generador: GeneradorDocumento, contenido?: string) {
+    console.log(`\n📋 Creando documento usando ${generador.obtenerNombreGenerador()}...`);
+    const documento = generador.crearDocumento(contenido);
+    console.log(`   ✅ Documento de tipo ${documento.obtenerTipo()} creado`);
+    return documento;
+  }
+}
+
+
+═══════════════════════════════════════════════════════════════════════════════
+ARCHIVO: src/main.ts
+═══════════════════════════════════════════════════════════════════════════════
+
+import { GeneradorDocumento } from './creators/GeneradorDocumento';
+import { GeneradorPDF } from './creators/GeneradorPDF';
+import { GeneradorWord } from './creators/GeneradorWord';
+import { App } from './client/App';
+
+function main(): void {
+  console.log('\n');
+  console.log('╔════════════════════════════════════════════════════════════╗');
+  console.log('║   EJEMPLO DEL PATRÓN FACTORY METHOD EN TYPESCRIPT         ║');
+  console.log('║   Sistema de Generación de Documentos                    ║');
+  console.log('╚════════════════════════════════════════════════════════════╝');
+  
+  console.log('\n📚 CONTEXTO DEL PROBLEMA:');
+  console.log('   Necesitamos generar documentos en diferentes formatos');
+  console.log('   sin que el código cliente dependa de clases concretas.');
+  console.log('   El patrón Factory Method resuelve esto desacoplando');
+  console.log('   la creación de objetos del código que los usa.\n');
+
+  console.log('\n' + '─'.repeat(60));
+  console.log('📌 EJEMPLO 1: Generando documento PDF');
+  console.log('─'.repeat(60));
+  
+  const generadorPDF: GeneradorDocumento = new GeneradorPDF('informe_2024.pdf');
+  
+  App.ejecutarGeneracion(
+    generadorPDF,
+    'Este es el contenido del informe anual 2024. Incluye análisis financiero y proyecciones.'
+  );
+
+  console.log('\n' + '─'.repeat(60));
+  console.log('📌 EJEMPLO 2: Generando documento Word');
+  console.log('─'.repeat(60));
+  
+  const generadorWord: GeneradorDocumento = new GeneradorWord(
+    'propuesta_comercial.docx',
+    'Plantilla Corporativa'
+  );
+  
+  App.ejecutarGeneracion(
+    generadorWord,
+    'Propuesta comercial para el cliente. Incluye servicios, precios y condiciones.'
+  );
+
+  console.log('\n' + '─'.repeat(60));
+  console.log('📌 EJEMPLO 3: Uso directo del Factory Method');
+  console.log('─'.repeat(60));
+  
+  const documentoPDF = App.crearDocumento(
+    new GeneradorPDF('resumen.pdf'),
+    'Resumen ejecutivo del proyecto'
+  );
+  
+  console.log('\n   Usando el documento creado más tarde...');
+  documentoPDF.generar();
+
+  console.log('\n' + '─'.repeat(60));
+  console.log('📌 DEMOSTRACIÓN: Extensibilidad del patrón');
+  console.log('─'.repeat(60));
+  
+  console.log('\n   💡 Para agregar un nuevo tipo de documento (ej: Excel):');
+  console.log('   1. Crear ExcelDocumento que implemente Documento');
+  console.log('   2. Crear GeneradorExcel que extienda GeneradorDocumento');
+  console.log('   3. ¡Listo! El código cliente (App) funciona sin cambios');
+  console.log('\n   ✅ El sistema está ABIERTO para extensión');
+  console.log('   ✅ El sistema está CERRADO para modificación');
+  console.log('   ✅ Esto es el Principio Abierto/Cerrado (OCP)');
+
+  console.log('\n' + '─'.repeat(60));
+  console.log('📊 RESUMEN DEL PATRÓN FACTORY METHOD');
+  console.log('─'.repeat(60));
+  
+  console.log('\n   🎯 PROBLEMA RESUELTO:');
+  console.log('      • Desacoplamiento de la creación de objetos');
+  console.log('      • Eliminación de condicionales para decidir qué crear');
+  console.log('      • Extensibilidad sin modificar código existente');
+  
+  console.log('\n   🏗️  COMPONENTES DEL PATRÓN:');
+  console.log('      • Product (Documento): Interfaz común de los productos');
+  console.log('      • ConcreteProduct (PDFDocumento, WordDocumento): Implementaciones');
+  console.log('      • Creator (GeneradorDocumento): Clase abstracta con Factory Method');
+  console.log('      • ConcreteCreator (GeneradorPDF, GeneradorWord): Implementaciones');
+  
+  console.log('\n   ✨ BENEFICIOS:');
+  console.log('      • Código cliente simple y limpio');
+  console.log('      • Fácil agregar nuevos tipos de productos');
+  console.log('      • Cumple principios SOLID (OCP, DIP)');
+  console.log('      • Facilita testing (fácil crear mocks)');
+  
+  console.log('\n' + '═'.repeat(60));
+  console.log('✅ PROGRAMA EJECUTADO EXITOSAMENTE');
+  console.log('═'.repeat(60));
+  console.log('\n');
+}
+
+main();
+
+
+================================================================================
+5. FLUJO DE EJECUCIÓN
+================================================================================
+
+PASO 1: Inicio del programa
+----------------------------
+- Se ejecuta main.ts
+- Se muestra el encabezado y contexto del problema
+
+PASO 2: Creación del generador PDF
+-----------------------------------
+- Se crea una instancia de GeneradorPDF
+- Se asigna a una variable de tipo GeneradorDocumento (abstracción)
+- Esto demuestra el polimorfismo: trabajamos con la abstracción
+
+PASO 3: Uso del código cliente
+------------------------------
+- App.ejecutarGeneracion() recibe el generador
+- No sabe si es PDF o Word, solo sabe que es GeneradorDocumento
+
+PASO 4: Procesamiento del documento
+-----------------------------------
+- Se llama a generador.procesarDocumento()
+- Este método llama internamente al Factory Method: crearDocumento()
+- GeneradorPDF.crearDocumento() crea una instancia de PDFDocumento
+- Se retorna como tipo Documento (abstracción)
+
+PASO 5: Generación del documento
+---------------------------------
+- Se llama a documento.generar()
+- Como es un PDFDocumento, se ejecuta PDFDocumento.generar()
+- Se muestra el proceso de generación de PDF
+
+PASO 6: Repetición con Word
+---------------------------
+- Se repite el proceso con GeneradorWord
+- El mismo código funciona sin modificaciones
+- Esto demuestra la extensibilidad del patrón
+
+DIAGRAMA DEL FLUJO
+------------------
+main.ts
+  │
+  ├─> Crea GeneradorPDF (concreto)
+  │   └─> Lo asigna a GeneradorDocumento (abstracción)
+  │
+  ├─> App.ejecutarGeneracion(generadorPDF)
+  │   │
+  │   └─> generador.procesarDocumento()
+  │       │
+  │       ├─> this.crearDocumento() [FACTORY METHOD]
+  │       │   │
+  │       │   └─> GeneradorPDF.crearDocumento()
+  │       │       └─> return new PDFDocumento()
+  │       │
+  │       └─> documento.generar()
+  │           └─> PDFDocumento.generar() [POLIMORFISMO]
+  │
+  └─> Repite con GeneradorWord (mismo flujo)
+
+
+================================================================================
+6. PRINCIPIOS SOLID APLICADOS
+================================================================================
+
+6.1. PRINCIPIO ABIERTO/CERRADO (OCP)
+-------------------------------------
+"Las entidades de software deben estar abiertas para extensión, pero cerradas
+para modificación."
+
+APLICACIÓN:
+- Para agregar un nuevo tipo de documento (ej: Excel), solo creamos nuevas
+  clases (ExcelDocumento, GeneradorExcel)
+- NO modificamos código existente (App, GeneradorPDF, GeneradorWord, etc.)
+- El sistema está ABIERTO para extensión, CERRADO para modificación
+
+6.2. PRINCIPIO DE INVERSIÓN DE DEPENDENCIAS (DIP)
+--------------------------------------------------
+"Los módulos de alto nivel no deben depender de módulos de bajo nivel. Ambos
+deben depender de abstracciones."
+
+APLICACIÓN:
+- App (alto nivel) depende de GeneradorDocumento (abstracción)
+- NO depende de GeneradorPDF o GeneradorWord (bajo nivel)
+- GeneradorPDF y GeneradorWord también dependen de abstracciones (Documento)
+- Todos dependen de abstracciones, no de concretas
+
+6.3. PRINCIPIO DE SUSTITUCIÓN DE LISKOV (LSP)
+---------------------------------------------
+"Los objetos de una superclase deben poder ser reemplazados por objetos de
+sus subclases sin romper la aplicación."
+
+APLICACIÓN:
+- Cualquier GeneradorDocumento puede ser reemplazado por GeneradorPDF o
+  GeneradorWord sin romper el código cliente
+- Cualquier Documento puede ser reemplazado por PDFDocumento o WordDocumento
+- El código cliente funciona igual con cualquier implementación
+
+
+================================================================================
+7. CÓMO EXTENDER EL SISTEMA
+================================================================================
+
+EJEMPLO: Agregar soporte para documentos Excel
+----------------------------------------------
+
+PASO 1: Crear el producto concreto
+-----------------------------------
+Archivo: src/products/ExcelDocumento.ts
+
+import { Documento } from './Documento';
+
+export class ExcelDocumento implements Documento {
+  private contenido: string;
+  private nombreArchivo: string;
+  private hojas: string[];
+
+  constructor(
+    contenido: string = '',
+    nombreArchivo: string = 'documento.xlsx',
+    hojas: string[] = ['Hoja1']
+  ) {
+    this.contenido = contenido;
+    this.nombreArchivo = nombreArchivo;
+    this.hojas = hojas;
+  }
+
+  generar(): void {
+    console.log('\n📊 === GENERANDO DOCUMENTO EXCEL ===');
+    console.log(`   Archivo: ${this.nombreArchivo}`);
+    console.log(`   Hojas: ${this.hojas.join(', ')}`);
+    console.log('   Paso 1: Creando estructura de libro Excel...');
+    console.log('   Paso 2: Agregando hojas de cálculo...');
+    console.log('   Paso 3: Insertando datos...');
+    console.log(`   "${this.contenido || '(sin contenido)'}"`);
+    console.log('   Paso 4: Aplicando formato y fórmulas...');
+    console.log(`   ✅ Excel generado exitosamente: ${this.nombreArchivo}`);
+  }
+
+  obtenerTipo(): string {
+    return 'Excel';
+  }
+}
+
+
+PASO 2: Crear el creador concreto
+----------------------------------
+Archivo: src/creators/GeneradorExcel.ts
+
+import { GeneradorDocumento } from './GeneradorDocumento';
+import { Documento } from '../products/Documento';
+import { ExcelDocumento } from '../products/ExcelDocumento';
+
+export class GeneradorExcel extends GeneradorDocumento {
+  private nombreArchivo: string;
+  private hojas: string[];
+
+  constructor(
+    nombreArchivo: string = 'documento.xlsx',
+    hojas: string[] = ['Hoja1']
+  ) {
+    super();
+    this.nombreArchivo = nombreArchivo;
+    this.hojas = hojas;
+  }
+
+  crearDocumento(contenido?: string): Documento {
+    console.log('   🏭 Factory Method ejecutado: Creando ExcelDocumento...');
+    return new ExcelDocumento(contenido, this.nombreArchivo, this.hojas);
+  }
+
+  obtenerNombreGenerador(): string {
+    return 'GeneradorExcel';
+  }
+}
+
+
+PASO 3: Usar en main.ts
+------------------------
+// Agregar import
+import { GeneradorExcel } from './creators/GeneradorExcel';
+
+// Usar en main()
+const generadorExcel: GeneradorDocumento = new GeneradorExcel(
+  'reporte.xlsx',
+  ['Ventas', 'Gastos', 'Resumen']
+);
+
+App.ejecutarGeneracion(
+  generadorExcel,
+  'Datos del reporte financiero trimestral'
+);
+
+
+RESULTADO
+---------
+✅ NO modificamos código existente
+✅ El código cliente (App) funciona sin cambios
+✅ El sistema es extensible y mantenible
+
+
+================================================================================
+8. COMANDOS DE EJECUCIÓN
+================================================================================
+
+INSTALAR DEPENDENCIAS
+---------------------
+npm install
+
+COMPILAR TYPESCRIPT A JAVASCRIPT
+---------------------------------
+npm run build
+o
+npx tsc
+
+Los archivos .js se generan junto a los .ts en la misma estructura de carpetas.
+
+EJECUTAR EL PROGRAMA
+--------------------
+Opción 1 (recomendado):
+npm start
+
+Opción 2 (directo):
+npx ts-node src/main.ts
+
+Opción 3 (JavaScript compilado):
+node src/main.js
+
+VERIFICAR ESTRUCTURA
+--------------------
+Después de compilar, deberías ver:
+src/
+ ├── products/
+ │    ├── Documento.ts / Documento.js
+ │    ├── PDFDocumento.ts / PDFDocumento.js
+ │    └── WordDocumento.ts / WordDocumento.js
+ ├── creators/
+ │    ├── GeneradorDocumento.ts / GeneradorDocumento.js
+ │    ├── GeneradorPDF.ts / GeneradorPDF.js
+ │    └── GeneradorWord.ts / GeneradorWord.js
+ ├── client/
+ │    └── App.ts / App.js
+ └── main.ts / main.js
+
+
+================================================================================
+RESUMEN FINAL
+================================================================================
+
+Este proyecto demuestra una implementación completa y educativa del patrón
+Factory Method en TypeScript. El código está:
+
+✅ Bien estructurado y organizado
+✅ Completamente documentado
+✅ Siguiendo principios SOLID
+✅ Listo para ejecutar
+✅ Fácil de extender
+
+El patrón Factory Method permite:
+- Desacoplar la creación de objetos del código cliente
+- Eliminar condicionales para decidir qué crear
+- Extender el sistema sin modificar código existente
+- Trabajar con abstracciones en lugar de clases concretas
+
+Este es un ejemplo perfecto para entender cómo los patrones de diseño
+resuelven problemas reales de arquitectura de software.
+
+================================================================================
+FIN DEL DOCUMENTO
+================================================================================
+
